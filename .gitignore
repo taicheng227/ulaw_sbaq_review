@@ -1,0 +1,12 @@
+# Local integration fixture relies on the separate SQE revision site checkout.
+/test/
+
+# Local editor settings and archives
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+*.zip
+.env
+.env.*

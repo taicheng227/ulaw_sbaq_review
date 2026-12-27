@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "SQE Revision · ULaw flags",
+  "description": "Flag completed ULaw questions and practise them on SQE Revision in this Chrome profile.",
+  "version": "1.1.0",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://practice.law.ac.uk/*"
+      ],
+      "js": [
+        "results.js",
+        "capture.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://sqe-revision-folders.taicheng227.chatgpt.site/*"
+      ],
+      "js": [
+        "review-bridge.js"
+      ]
+    }
+  ]
+}
