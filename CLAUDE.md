@@ -26,7 +26,7 @@ Use the profile the user chose. If the browser or your tools reserve any step fo
 ## 3. Verify without changing study data
 
 - Open or refresh [ULaw Questions I messed up](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw) in the same Chrome profile. Look for **Save your first question** or a list of saved questions. A message asking for the extension means it hasn't connected yet.
-- If a completed ULaw test is already available, refresh its **Questions** tab and check for **Save all incorrect**. Open a feedback panel to check for **Flag question** or **Flagged · Update**. Leave sign-in to the user and never refresh an in-progress test.
+- If a completed ULaw test is already available, refresh its **Questions** tab and check for **Save all incorrect**. Open a feedback panel to check for **Flag question** or **Flagged · Update**. Version 1.2.0 also shows the flag button on an already marked instant-feedback question. Leave sign-in and quiz answers to the user. Never advance or refresh an in-progress test.
 - Installation alone does not require saving questions, answering them, deleting them or reading their content. Only test with real data if the user asks. Never request credentials, cookies, or copies of their question bank.
 - Report what you verified, the local folder, the review link and any remaining manual step. Distinguish files prepared from installation verified.
 
@@ -34,4 +34,4 @@ Use the profile the user chose. If the browser or your tools reserve any step fo
 
 Keep the original folder path and Chrome profile. If the existing checkout is clean and points to this repository, update it with `git pull --ff-only`. For ZIP installations replace the files inside the original `extension` folder with the new version. Stop if you cannot identify the original path or there are conflicting changes. Never uninstall the extension or clear browser storage to update it.
 
-Click **Reload** on the existing extension at `chrome://extensions` and refresh both sites. Verify the visible version against the manifest. Version 1.1.0 adds **Delete** to saved questions. Its presence is sufficient to verify the feature without deleting any data.
+Click **Reload** on the existing extension at `chrome://extensions` and refresh the review page. Use a fresh ULaw tab or refresh a completed test. Let the user finish or safely pause any active attempt first. Verify the visible version against the manifest.

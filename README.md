@@ -1,6 +1,6 @@
 # ULaw SBAQ Review
 
-Flag individual questions or save every incorrect answer from a completed ULaw practice test. Retry them in [ULaw Questions I messed up](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw) with the original choices and explanation.
+Save marked questions during ULaw instant feedback or after you finish a practice test. Retry them in [ULaw Questions I messed up](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw) with the original choices and explanation.
 
 This unofficial Chrome extension is for personal SQE revision. You'll need desktop Google Chrome and access to your own [ULaw practice results](https://practice.law.ac.uk/study). The review page works without a ChatGPT account, an AI subscription or your own server.
 
@@ -26,34 +26,39 @@ Only load unpacked extensions from sources you trust. Chrome's [installation gui
 
 ## Save and practise
 
-Open a **completed** practice test and select **Questions**. The controls appear on the results page.
+**Instant feedback** — Answer a practice question as usual. Once ULaw marks it and displays the explanation, look for **Flag question** below the question panel. **Save incorrect so far** saves the marked misses the extension has seen in this tab during this attempt. The count resets on reload or when you leave the attempt. Previously saved copies stay in your library.
+
+**End-of-test review** — Open the completed test and select **Questions**. Use **Save all incorrect** for the full test, including any misses from before the extension was active. Open an individual result to flag just that question.
 
 | Action | What it does |
 | --- | --- |
 | **Flag question** | Saves the open question, including a correct guess. **Flagged · Update** refreshes that copy with the displayed attempt. |
-| **Save all incorrect** | Opens missed questions one at a time. Keep the tab open until you see the count. **Stop** keeps completed saves. Repeated saves use the same question ID. |
+| **Save incorrect so far** | Saves the misses counted in the open instant-feedback session without navigating the quiz. |
+| **Save all incorrect** | Opens completed results one at a time. Keep the tab open until you see the count. **Stop** keeps completed saves. |
 | **Review saved** | Opens your list. Filter by topic, pick a question or shuffle the set. Choose an answer to see your result, original response and ULaw feedback. |
 | **Mark as mastered** | Moves the question out of Learning for future sessions. Use **Mastered** and **Return to learning** to bring it back. It still uses storage. |
 | **Delete** | Available in the list and during practice. Check the reference and preview, then choose **Delete question** to free space. This permanently removes the local copy and its retry history. The original ULaw result stays intact. |
 
-You can flag a deleted question again if you still have access to its ULaw result. It starts with a fresh history.
+ULaw omits the official reference during instant feedback. These questions get a local reference starting with `IF-`. Saving the matching completed result adds the official reference to the same record and keeps your retry history. Matching uses the question and choice text, so changes to the wording can create a separate entry.
+
+You can flag a deleted question again if you still have access to its ULaw result. It starts with a fresh history. A later bulk save can also bring it back.
 
 **Keyboard shortcuts** — Press **1–5** to answer, **Enter** to continue after answering, or **Left / Right** to navigate.
 
 ## Storage and access
 
-- `practice.law.ac.uk` supplies the completed results you choose to save. The repository contains no ULaw questions.
+- `practice.law.ac.uk` supplies the marked feedback. For instant feedback, the extension holds missed items temporarily in the tab for **Save incorrect so far**. Only a save action writes questions to your library. The repository contains no ULaw questions.
 - The extension saves question text, options, answer keys, responses, feedback and topic details in [Chrome's local extension storage](https://developer.chrome.com/docs/extensions/reference/api/storage). The review page at `sqe-revision-folders.taicheng227.chatgpt.site` reads them in your browser. The current review page keeps retry counts and mastery in local site storage.
 - Saved records stay in that Chrome profile on that computer. Anyone using the same profile can see them. Other users of the public review site cannot see your records through their own profiles.
 - **Uninstalling the extension erases its saved questions.** Clearing the review site's browser data resets retry counts and mastery. There is no cloud backup or cross-device sync.
 
 ## Update without losing questions
 
-Keep the existing extension installed. Download and extract the latest ZIP, then replace the files **inside the same `extension` folder** you originally loaded. If you used Git, update that checkout in place instead. Open `chrome://extensions`, click **Reload** on **SQE Revision · ULaw flags**, then refresh ULaw and the review page.
+Keep the existing extension installed. Download and extract the latest ZIP, then replace the files **inside the same `extension` folder** you originally loaded. If you used Git, update that checkout in place instead. Finish or safely pause any active test. Open `chrome://extensions`, click **Reload** on **SQE Revision · ULaw flags**, then reopen ULaw and refresh the review page.
 
 ## Troubleshooting
 
-- **No save buttons** — Check that you're on a completed test's **Questions** tab. Refresh it after installing. The reader supports five text choices with a single clear answer key and feedback. It skips unsupported media and ambiguous answers.
+- **No save buttons** — In instant mode, wait for ULaw to mark your answer and show feedback. Otherwise open **Questions** on a completed test. The reader supports five text choices with a single clear answer key and feedback. It skips unsupported media and ambiguous answers.
 - **Incomplete batch** — Clear ULaw filters, show all results and retry. Check any skipped references in ULaw.
 - **Review page can't find the extension** — Open the link directly in the same desktop Chrome profile. Check the extension is enabled and has access to both sites. Refresh the page.
 - **No Delete button** — Update to version 1.1.0 or later and reload the extension and the page.

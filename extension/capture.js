@@ -1,92 +1,145 @@
 (() => {
-  const {results, dialog, rows, identity, read} = ulawResults;
+  const {results, dialog, rows, identity, read, instant, signature} = ulawResults;
   const review = 'https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw';
   const key = id => 'ulaw:v1:' + id;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   let busy = false, cancelled = false, message = '', lastRef;
   const bars = new Map();
-  // Show the stored flag when returning to a question, including after Prev/Next.
-  function showFlag(button, id) {
-    if (button.dataset.question === id) return;
-    button.dataset.question = id;
-    button.textContent = 'Flag question';
-    if (!id) return;
-    const k = key(id);
-    chrome.storage.local.get(k).then(data => {
-      if (button.dataset.question === id && data[k]) button.textContent = 'Flagged · Update';
-    }).catch(() => { /* A save attempt will surface any storage error. */ });
+  // Only keep visible misses in memory for the current attempt. Nothing is
+  // written to extension storage until the user presses a save button.
+  const misses = new Map();
+  let attempt, indexReady;
+  const byText = new Map(), byId = new Map();
+  function indexRecord(q, remove=false) {
+    const sig = signature(q);
+    const source = q.ulawId || q.id;
+    if (remove) {
+      if (byText.get(sig)?.id === q.id) byText.delete(sig);
+      byId.delete(source);
+    } else {
+      const entry = {id:q.id, ref:q.ref, ulawId:q.ulawId};
+      byText.set(sig, entry);
+      byId.set(source, entry);
+    }
+  }
+  function loadIndex() {
+    if (!indexReady) indexReady = chrome.storage.local.get(null).then(data => {
+      for (const [k,q] of Object.entries(data)) if (k===key(q?.id)) indexRecord(q);
+      update();
+    }).catch(error => {indexReady=null; throw error;});
+    return indexReady;
+  }
+  function match(q) {
+    if (q.id && byId.has(q.id)) return byId.get(q.id);
+    if (!q.stem) return;
+    const found=byText.get(signature(q));
+    // Distinct native IDs remain distinct even if the wording is the same.
+    if (!q.id || (found?.id.startsWith('instant:') && !found.ulawId)) return found;
   }
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    for (const {one} of bars.values()) {
-      const id = one?.dataset.question;
-      const change = id && changes[key(id)];
-      if (!change) continue;
-      one.textContent = change.newValue ? 'Flagged · Update' : 'Flag question';
-      if (!change.newValue && !busy) {
+    if (area !== 'local' || !indexReady) return;
+    for (const [k,change] of Object.entries(changes)) {
+      if (!k.startsWith('ulaw:v1:')) continue;
+      if (change.oldValue) indexRecord(change.oldValue,true);
+      if (change.newValue) indexRecord(change.newValue);
+      else if (!busy && [...bars.values()].some(b=>b.one && key(b.one.dataset.question)===k))
         message = 'Removed from saved questions.';
-        update();
-      }
     }
+    update();
   });
 
-  // Keep each question in its own slot so that simultaneous tabs don't replace a library.
+  // Preserve the storage key, retry history and mastery if results later
+  // supply an official reference for a question first saved mid-test.
   async function save(q) {
+    await loadIndex();
+    const found = match(q);
+    if (found) {
+      const ulawId = q.id || found.ulawId;
+      q = {...q, id:found.id, ref:q.ref || found.ref};
+      if (ulawId && ulawId !== found.id) q.ulawId=ulawId;
+    } else if (!q.id) {
+      const bytes = new TextEncoder().encode(signature(q));
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const hex = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2,'0')).join('');
+      q = {...q, id:'instant:'+hex, ref:'IF-'+hex.slice(0,8).toUpperCase()};
+    }
     const k = key(q.id);
     const existing = (await chrome.storage.local.get(k))[k];
-    if (existing && existing.stem === q.stem && existing.correct === q.correct &&
+    if (existing && existing.ref===q.ref && existing.ulawId===q.ulawId &&
+        existing.stem === q.stem && existing.correct === q.correct &&
         existing.selected === q.selected && existing.feedback === q.feedback &&
-        JSON.stringify(existing.choices) === JSON.stringify(q.choices) &&
-        JSON.stringify(existing.tags) === JSON.stringify(q.tags)) return 'unchanged';
+        existing.choices.every((c,i)=>c.label===q.choices[i]?.label && c.text===q.choices[i]?.text) &&
+        Object.keys(existing.tags).length === Object.keys(q.tags).length &&
+        Object.keys(q.tags).every(t=>q.tags[t]===existing.tags[t])) return 'unchanged';
     await chrome.storage.local.set({[k]: {...q, savedAt: Date.now()}});
+    indexRecord(q);
     return existing ? 'updated' : 'new';
   }
 
-  function makeBar(anchor, inModal) {
+  function makeBar(anchor, single, inline) {
     const host = document.createElement('div');
     const root = host.attachShadow({mode:'open'});
-    root.innerHTML = '<style>:host{display:block;clear:both;flex:1 0 100%;font:14px/1.4 system-ui,sans-serif;color:#332342}' +
+    root.innerHTML = '<style>:host{display:block;clear:both;flex:0 0 auto;font:14px/1.4 system-ui,sans-serif;color:#332342}' +
       'section{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:#f5f2f9;padding:8px 12px;border:1px solid #dcd4e6;border-radius:8px;margin:6px 0}' +
       'button,a{font:600 14px/1.4 system-ui,sans-serif;color:#513969;cursor:pointer}button{border-radius:6px;padding:6px 10px;background:white;border:1px solid #9889ac}' +
       'button:first-of-type{background:#55426c;color:white}button:disabled{cursor:default;opacity:.65}button:hover:enabled{box-shadow:0 0 0 2px #aa9ac1}' +
       'a{margin-left:auto}span{font-weight:500}span:empty{display:none}[hidden]{display:none}</style>' +
       '<section aria-label="SQE Revision">' +
-      (inModal ? '<button type="button" id="one">Flag question</button>' : '') +
+      (single ? '<button type="button" id="one">Flag question</button>' : '') +
       '<button type="button" id="batch"></button><button type="button" id="stop" hidden>Stop</button>' +
       '<a target="_blank" rel="noopener noreferrer">Review saved</a><span role="status"></span></section>';
     root.querySelector('a').href = review;
     const bar = {host, one:root.getElementById('one'), batch:root.getElementById('batch'),
       stop:root.getElementById('stop'), status:root.querySelector('span')};
-    bar.one?.addEventListener('click', e => { if (e.isTrusted && !busy) run(false); });
-    bar.batch.addEventListener('click', e => { if (e.isTrusted && !busy) run(true); });
+    bar.one?.addEventListener('click', e => { if (e.isTrusted && !busy) run(false,inline); });
+    bar.batch.addEventListener('click', e => { if (e.isTrusted && !busy) run(true,inline); });
     bar.stop.addEventListener('click', () => {cancelled = true;});
     anchor.after(host);
     bars.set(anchor,bar);
     return bar;
   }
   function update() {
+    const completed=results(), live=completed ? null : instant();
+    const list=completed && rows(), d=completed && dialog();
+    const anchors=[list?.heading,d?.querySelector('.header'),live].filter(Boolean);
     for (const [anchor,bar] of bars) {
-      if (!anchor.isConnected || !bar.host.isConnected || !results()?.contains(anchor)) {
+      if (!anchors.includes(anchor) || !bar.host.isConnected) {
         bar.host.remove();
         bars.delete(anchor);
       }
     }
-    if (!results()) return;
-    const list = rows(), d = dialog(), {id,ref} = identity(d);
+    if (location.pathname !== attempt) {
+      attempt=location.pathname;
+      lastRef=undefined;
+      message='';
+      misses.clear();
+    }
+    if (completed || !document.querySelector('.quiz-player')) misses.clear();
+    if (!anchors.length) {lastRef=undefined;return;}
+    let q=identity(d), problem='';
+    if (live || d) {
+      try {q=read(live || d);} catch(error) {problem=error.message;}
+      if (q.stem) loadIndex().catch(()=>{ /* Report storage errors on explicit save. */ });
+    }
+    const ref=live && q.stem ? signature(q) : q.ref;
+    if (live && q.stem && q.selected!==q.correct) misses.set(ref,q);
     if (!busy && ref !== lastRef) message = '';
     lastRef = ref;
-    for (const anchor of [list?.heading,d?.querySelector('.header')]) {
-      if (!anchor) continue;
-      const bar = bars.get(anchor) || makeBar(anchor,anchor !== list?.heading);
+    for (const anchor of anchors) {
+      const bar = bars.get(anchor) || makeBar(anchor,anchor !== list?.heading,!!live);
       if (bar.one) {
+        const stored=match(q);
         bar.one.disabled = busy || !ref;
-        showFlag(bar.one, id || '');
+        bar.one.dataset.question = stored?.id || '';
+        bar.one.textContent = stored ? 'Flagged · Update' : 'Flag question';
       }
-      bar.batch.hidden = !list;
+      bar.batch.hidden = live ? !misses.size : !list;
       bar.batch.disabled = busy || list?.expected === 0;
-      bar.batch.textContent = 'Save all incorrect' + (list?.expected != null ? ' (' + list.expected + ')' : '');
+      bar.batch.textContent = live ? 'Save incorrect so far ('+misses.size+')' :
+        'Save all incorrect' + (list?.expected != null ? ' (' + list.expected + ')' : '');
+      if (live) bar.batch.title='Only marked misses shown since this tab loaded. Use the finished results for the full test.';
       bar.stop.hidden = !busy;
-      bar.status.textContent = message;
+      bar.status.textContent = message || (live ? problem : '');
     }
   }
 
@@ -125,6 +178,21 @@
       if (identity(d).ref !== ref) throw Error('The open result changed.');
       try { return read(d); } catch (error) { lastError=error; return null; }
     }, 'Incomplete feedback.', 2200).catch(error => {throw lastError || error;});
+  }
+  function summary(counts,expected) {
+    const total = counts.new + counts.updated + counts.unchanged;
+    return (cancelled ? 'Stopped. ' : '') + total + ' of ' + expected + ' saved · ' +
+      counts.new + ' new · ' + counts.updated + ' updated · ' + counts.unchanged + ' already saved.';
+  }
+  async function saveSeen() {
+    const pending = [...misses.values()];
+    const path = location.pathname;
+    const counts = {new:0,updated:0,unchanged:0};
+    for (const q of pending) {
+      if (cancelled || location.pathname !== path) break;
+      counts[await save(q)]++;
+    }
+    return summary(counts,pending.length);
   }
   async function batch() {
     const list = rows();
@@ -165,28 +233,30 @@
         } catch { error ||= 'Could not return to the previous question.'; }
       }
     }
-    const total = counts.new + counts.updated + counts.unchanged;
-    return (cancelled ? 'Stopped. ' : '') + total + ' of ' + refs.length + ' saved · ' +
-      counts.new + ' new · ' + counts.updated + ' updated · ' + counts.unchanged + ' already saved.' +
+    return summary(counts,refs.length) +
       (skipped.length ? ' Check in ULaw: ' + skipped.join(', ') + '.' : '') + (error ? ' ' + error : '');
   }
-  async function run(many) {
+  async function run(many,inline) {
+    const expected=lastRef;
+    const path=attempt;
     busy = true;
     cancelled = false;
     message = 'Saving…';
     update();
     try {
-      if (many) message = await batch();
+      if (inline && (!instant() || expected!==lastRef || path!==attempt)) throw Error('The marked question changed. Try again.');
+      if (many) message = inline ? await saveSeen() : await batch();
       else {
-        const q = await capture(identity(dialog()).ref);
+        const q = inline ? read(instant()) : await capture(identity(dialog()).ref);
         if (cancelled) {message = 'Stopped.';return;}
         const result = await save(q);
-        message = q.ref + (result === 'unchanged' ? ' already saved.' : result === 'new' ? ' flagged for review.' : ' updated.');
+        message = (q.ref || 'Question') + (result === 'unchanged' ? ' already saved.' : result === 'new' ? ' flagged for review.' : ' updated.');
       }
     } catch (error) { message = 'Could not save. ' + error.message; }
     finally {
       busy = false;
-      lastRef = identity(dialog()).ref;
+      if (!inline) lastRef = identity(dialog()).ref;
+      else if (lastRef!==expected || path!==attempt) message='';
       update();
     }
   }
@@ -197,6 +267,7 @@
     if (timer) return;
     timer = setTimeout(() => {timer = null; update();}, 100);
   });
-  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,
+    attributes:true,attributeFilter:['class','hidden','aria-checked']});
   update();
 })();
