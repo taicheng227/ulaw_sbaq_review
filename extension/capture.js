@@ -3,7 +3,7 @@
   const review = 'https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw';
   const key = id => 'ulaw:v1:' + id;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-  let busy = false, cancelled = false, message = '', lastRef;
+  let busy = false, cancelled = false, message = '', lastRef, lastCoverage;
   const bars = new Map();
   // Only keep visible misses in memory for the current attempt. Nothing is
   // written to extension storage until the user presses a save button.
@@ -76,6 +76,37 @@
     return existing ? 'updated' : 'new';
   }
 
+  // ULaw positions its close icon above the centred modal. Reserve room for
+  // it on both sides, including when the toolbar wraps onto another line.
+  function fitPanel(header, host) {
+    const panel = header.closest('[role="dialog"]');
+    const content = panel?.querySelector('.active-modal__content--question-feedback-modal');
+    const close = panel?.querySelector('[aria-label="Close modal"]');
+    if (!content || !close) return;
+    const previous = content.style.getPropertyValue('max-height');
+    const priority = content.style.getPropertyPriority('max-height');
+    const right = close.style.getPropertyValue('right');
+    const rightPriority = close.style.getPropertyPriority('right');
+    function fit() {
+      if (close.offsetParent !== panel) return;
+      if (close.offsetLeft + close.offsetWidth > panel.clientWidth) {
+        close.style.setProperty('right','0px','important');
+      }
+      const gap = Math.max(0, -close.offsetTop) + 8;
+      const fixed = panel.offsetHeight - content.offsetHeight + 2 * gap;
+      const limit = 'min(75vh, max(0px, 100dvh - ' + fixed + 'px))';
+      content.style.setProperty('max-height',limit,'important');
+    }
+    const observer = new ResizeObserver(fit);
+    for (const node of [header,host,close]) observer.observe(node,{box:'border-box'});
+    fit();
+    return () => {
+      observer.disconnect();
+      content.style.setProperty('max-height',previous,priority);
+      close.style.setProperty('right',right,rightPriority);
+    };
+  }
+
   function makeBar(anchor, single, inline) {
     const host = document.createElement('div');
     const root = host.attachShadow({mode:'open'});
@@ -93,8 +124,13 @@
       stop:root.getElementById('stop'), status:root.querySelector('span')};
     bar.one?.addEventListener('click', e => { if (e.isTrusted && !busy) run(false,inline); });
     bar.batch.addEventListener('click', e => { if (e.isTrusted && !busy) run(true,inline); });
-    bar.stop.addEventListener('click', () => {cancelled = true;});
+    bar.stop.addEventListener('click', () => {
+      cancelled = true;
+      message = 'Stopping…';
+      update();
+    });
     anchor.after(host);
+    if (single && !inline) bar.restorePanel = fitPanel(anchor,host);
     bars.set(anchor,bar);
     return bar;
   }
@@ -104,6 +140,7 @@
     const anchors=[list?.heading,d?.querySelector('.header'),live].filter(Boolean);
     for (const [anchor,bar] of bars) {
       if (!anchors.includes(anchor) || !bar.host.isConnected) {
+        bar.restorePanel?.();
         bar.host.remove();
         bars.delete(anchor);
       }
@@ -115,6 +152,9 @@
       misses.clear();
     }
     if (completed || !document.querySelector('.quiz-player')) misses.clear();
+    const coverage = list ? [list.entries.length,list.missed.length,list.expected,list.complete].join('/') : '';
+    if (!busy && coverage !== lastCoverage) message = '';
+    lastCoverage = coverage;
     if (!anchors.length) {lastRef=undefined;return;}
     let q=identity(d), problem='';
     if (live || d) {
@@ -134,18 +174,21 @@
         bar.one.textContent = stored ? 'Flagged · Update' : 'Flag question';
       }
       bar.batch.hidden = live ? !misses.size : !list;
-      bar.batch.disabled = busy || list?.expected === 0;
+      bar.batch.disabled = busy || (!live && (!list?.complete || list.expected === 0));
       bar.batch.textContent = live ? 'Save incorrect so far ('+misses.size+')' :
         'Save all incorrect' + (list?.expected != null ? ' (' + list.expected + ')' : '');
       if (live) bar.batch.title='Only marked misses shown since this tab loaded. Use the finished results for the full test.';
       bar.stop.hidden = !busy;
-      bar.status.textContent = message || (live ? problem : '');
+      const warning = list && !list.complete ? 'Show all missed questions in ULaw to enable bulk saving.' : '';
+      const status = message || warning || (live ? problem : '');
+      if (bar.status.textContent !== status) bar.status.textContent = status;
     }
   }
 
-  async function waitFor(check, failure, limit = 5000) {
+  async function waitFor(check, failure, {limit=5000, interruptible=false}={}) {
     const until = Date.now()+limit;
     do {
+      if (interruptible && cancelled) return null;
       const value = check();
       if (value) return value;
       await pause(80);
@@ -160,7 +203,7 @@
     close.click();
     await waitFor(() => !dialog(), 'Close the feedback panel and retry.');
   }
-  async function openResult(ref) {
+  async function openResult(ref, restoring=false) {
     const entry = rows()?.entries.find(e => e.ref === ref);
     if (!entry || !entry.button.isConnected || results()?.querySelector('[role="dialog"]')) {
       throw Error('The results changed. Please retry.');
@@ -169,7 +212,7 @@
     return waitFor(() => {
       const d = dialog();
       return identity(d).ref === ref && d;
-    }, 'Could not open question ' + ref + '.');
+    }, 'Could not open question ' + ref + '.', {interruptible:!restoring});
   }
   async function capture(ref) {
     let lastError;
@@ -177,7 +220,7 @@
       const d = dialog();
       if (identity(d).ref !== ref) throw Error('The open result changed.');
       try { return read(d); } catch (error) { lastError=error; return null; }
-    }, 'Incomplete feedback.', 2200).catch(error => {throw lastError || error;});
+    }, 'Incomplete feedback.', {limit:2200,interruptible:true}).catch(error => {throw lastError || error;});
   }
   function summary(counts,expected) {
     const total = counts.new + counts.updated + counts.unchanged;
@@ -196,7 +239,7 @@
   }
   async function batch() {
     const list = rows();
-    if (!list?.complete) return 'Clear the ULaw filters and show all results before saving.';
+    if (!list?.complete) return ''; // update() derives the warning from the current rows.
     const initial = identity(dialog()).ref;
     const refs = list.missed.map(e => e.ref);
     if (dialog() && !initial) return 'Wait for the open question to load.';
@@ -211,13 +254,15 @@
         if (identity(dialog()).ref !== ref) {
           await closeResult();
           if (cancelled || location.href !== path) break;
-          await openResult(ref);
+          if (!await openResult(ref)) break;
         }
         let q;
         try {
           q = await capture(ref);
+          if (!q) break;
           if (q.ref !== ref || q.selected === q.correct) throw Error('Score mismatch.');
         } catch (e) {
+          if (cancelled) break;
           skipped.push(ref);
           continue;
         }
@@ -229,7 +274,7 @@
       if (location.href === path && results()) {
         try {
           await closeResult();
-          if (initial) await openResult(initial);
+          if (initial) await openResult(initial,true);
         } catch { error ||= 'Could not return to the previous question.'; }
       }
     }

@@ -59,7 +59,8 @@ Keep the existing extension installed. Download and extract the latest ZIP, then
 ## Troubleshooting
 
 - **No save buttons** — In instant mode, wait for ULaw to mark your answer and show feedback. Otherwise open **Questions** on a completed test. The reader supports five text choices with a single clear answer key and feedback. It skips unsupported media and ambiguous answers.
-- **Incomplete batch** — Clear ULaw filters, show all results and retry. Check any skipped references in ULaw.
+- **Disabled bulk save** — Show all missed questions by clearing ULaw filters or selecting **Incorrect**. Bulk saving is available when the visible misses match the score summary. You can still flag an individual question.
+- **Incomplete batch** — Check any skipped references in ULaw. If you clicked **Stop**, earlier saves are kept and you can run the batch again.
 - **Review page can't find the extension** — Open the link directly in the same desktop Chrome profile. Check the extension is enabled and has access to both sites. Refresh the page.
 - **No Delete button** — Update to version 1.1.0 or later and reload the extension and the page.
 

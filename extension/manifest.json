@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SQE Revision · ULaw flags",
   "description": "Save marked ULaw questions from instant feedback or completed results and retry them on SQE Revision.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "permissions": [
     "storage"
   ],
