@@ -2,9 +2,11 @@
 
 Save marked questions during ULaw instant feedback or after you finish a practice test. Retry them in [ULaw Questions I messed up](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw) with the original choices and explanation.
 
-This unofficial Chrome extension is for personal SQE revision. You'll need desktop Google Chrome and access to your own [ULaw practice results](https://practice.law.ac.uk/study). The review page works without a ChatGPT account, an AI subscription or your own server.
+This unofficial extension is for personal SQE revision. You'll need access to your own [ULaw practice results](https://practice.law.ac.uk/study). The review page works without a ChatGPT account, an AI subscription or your own server.
 
-**[Download the ZIP](https://github.com/taicheng227/ulaw_sbaq_review/archive/refs/heads/main.zip)** · **[Open your review list](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw)**
+**Use desktop Google Chrome**, including on a Mac. Open ULaw and the review page in the same Chrome profile. Safari is untested and this repository does not include a Safari release.
+
+**[Download the ZIP](https://github.com/taicheng227/ulaw_sbaq_review/archive/refs/heads/main.zip)** · **[See the screenshots](#save-and-practise)** · **[Open your review list](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw)**
 
 ## Install with Claude
 
@@ -26,24 +28,51 @@ Only load unpacked extensions from sources you trust. Chrome's [installation gui
 
 ## Save and practise
 
-**Instant feedback** — Answer a practice question as usual. Once ULaw marks it and displays the explanation, look for **Flag question** below the question panel. **Save incorrect so far** saves the marked misses the extension has seen in this tab during this attempt. The count resets on reload or when you leave the attempt. Previously saved copies stay in your library.
+Start on [ULaw Study](https://practice.law.ac.uk/study). Choose **Attempts** to revisit a [completed test](#completed-tests), or **Prepare quiz** to start a new one. If you receive feedback after each answer, skip to [Instant feedback](#instant-feedback).
 
-**End-of-test review** — Open the completed test and select **Questions**. Use **Save all incorrect** for the full test, including any misses from before the extension was active. Open an individual result to flag just that question.
+![ULaw Study overview with Attempts highlighted for past tests and Prepare quiz highlighted for a new quiz.](docs/screenshots/study.jpg)
 
-| Action | What it does |
-| --- | --- |
-| **Flag question** | Saves the open question, including a correct guess. **Flagged · Update** refreshes that copy with the displayed attempt. |
-| **Save incorrect so far** | Saves the misses counted in the open instant-feedback session without navigating the quiz. |
-| **Save all incorrect** | Opens completed results one at a time. Keep the tab open until you see the count. **Stop** keeps completed saves. |
-| **Review saved** | Opens your list. Filter by topic, pick a question or shuffle the set. Choose an answer to see your result, original response and ULaw feedback. |
-| **Mark as mastered** | Moves the question out of Learning for future sessions. Use **Mastered** and **Return to learning** to bring it back. It still uses storage. |
-| **Delete** | Available in the list and during practice. Check the reference and preview, then choose **Delete question** to free space. This permanently removes the local copy and its retry history. The original ULaw result stays intact. |
+### Completed tests
+
+On the [Attempts page](https://practice.law.ac.uk/study/attempts), select **Completed** (1), then **View result** (2) beside the test you want.
+
+![ULaw Attempts page with numbered callouts on the Completed filter and the View result button at the right of a test.](docs/screenshots/attempts.jpg)
+
+1. Open **Questions** in the results.
+2. Click **Save all incorrect**. Keep the tab open while the extension goes through the missed questions. Wait for the saved count. If you click **Stop**, questions already saved stay in your list.
+3. Select **Review saved** to practise them.
+
+![ULaw test results with Questions, Save all incorrect and Review saved marked in order.](docs/screenshots/results.jpg)
+
+**Only want one question?** Open its row and click **Flag question**. This works for a correct guess too. If it already says **Flagged · Update**, clicking it refreshes the saved copy with the displayed attempt.
+
+![Feedback window showing Flag question on the left and Review saved on the right.](docs/screenshots/single-question.jpg)
+
+### Instant feedback
+
+Once ULaw marks the question and shows the explanation, look just above the quiz navigation.
+
+![Instant-feedback toolbar with numbered highlights on Flag question, Save incorrect so far and Review saved.](docs/screenshots/instant-feedback.jpg)
+
+1. **Flag question** saves just the question on screen.
+2. **Save incorrect so far** saves the misses shown in this tab since it loaded. The counter resets when you refresh or leave the attempt. For the full test, use **Save all incorrect** on the completed results page.
+3. **Review saved** opens your personal question list.
+
+### Practise your saved questions
+
+Open [ULaw Questions I messed up](https://sqe-revision-folders.taicheng227.chatgpt.site/#/ulaw) on the same computer and Chrome profile. Search by wording or reference, filter by topic, then choose **Practise** or **Shuffle**. Select an answer to see your result, your original choice and ULaw’s explanation.
+
+- **Mark as mastered** moves a question out of Learning but keeps it saved. Choose **Mastered** and **Return to learning** to bring it back.
+- **Delete** is in the **…** menu. Confirm the reference and preview to permanently remove that local copy and its retry history. The original ULaw result stays intact. Flagging it again or saving the full set of misses can bring it back with a fresh history.
+
+**Keyboard shortcuts** — Press **1–5** to answer, **Enter** to continue, or **Left / Right** to navigate.
+
+<details>
+<summary>Why do some references start with IF-?</summary>
 
 ULaw omits the official reference during instant feedback. These questions get a local reference starting with `IF-`. Saving the matching completed result adds the official reference to the same record and keeps your retry history. Matching uses the question and choice text, so changes to the wording can create a separate entry.
 
-You can flag a deleted question again if you still have access to its ULaw result. It starts with a fresh history. A later bulk save can also bring it back.
-
-**Keyboard shortcuts** — Press **1–5** to answer, **Enter** to continue after answering, or **Left / Right** to navigate.
+</details>
 
 ## Storage and access
 
