@@ -76,6 +76,8 @@ ULaw omits the official reference during instant feedback. These questions get a
 
 ## Storage and access
 
+The [privacy policy](PRIVACY.md) explains what the extension reads, what the review page can access and how to remove your data.
+
 - `practice.law.ac.uk` supplies the marked feedback. For instant feedback, the extension holds missed items temporarily in the tab for **Save incorrect so far**. Only a save action writes questions to your library. The repository contains no ULaw questions.
 - The extension saves question text, options, answer keys, responses, feedback and topic details in [Chrome's local extension storage](https://developer.chrome.com/docs/extensions/reference/api/storage). The review page at `sqe-revision-folders.taicheng227.chatgpt.site` reads them in your browser. The current review page keeps retry counts and mastery in local site storage.
 - Saved records stay in that Chrome profile on that computer. Anyone using the same profile can see them. Other users of the public review site cannot see your records through their own profiles.
